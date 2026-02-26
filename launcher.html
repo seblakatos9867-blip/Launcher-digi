@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#ffffff;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff">
+    <title>App Launcher</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            height: 100%;
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 40px 24px;
+            background: #ffffff;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 360px;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 40px 32px;
+            box-shadow: 0 2px 24px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        .icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 18px;
+            background: #f2f2f7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            font-size: 32px;
+            overflow: hidden;
+        }
+
+        .icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 18px;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1c1c1e;
+            margin-bottom: 8px;
+            letter-spacing: -0.3px;
+        }
+
+        p {
+            font-size: 14px;
+            color: #8e8e93;
+            margin-bottom: 28px;
+            line-height: 1.5;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+
+        .btn:active { opacity: 0.7; }
+
+        .btn-primary {
+            background: #1c1c1e;
+            color: #ffffff;
+            margin-bottom: 12px;
+        }
+
+        .btn-secondary {
+            background: #f2f2f7;
+            color: #1c1c1e;
+        }
+
+        input[type="file"] { display: none; }
+
+        .step { display: none; }
+        .step.active { display: block; }
+
+        .instructions {
+            text-align: left;
+            background: #f2f2f7;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        .instructions li {
+            font-size: 14px;
+            color: #3c3c43;
+            padding: 4px 0;
+            line-height: 1.5;
+            list-style: none;
+            display: flex;
+            gap: 8px;
+        }
+
+        .instructions li span.num {
+            font-weight: 700;
+            color: #1c1c1e;
+            min-width: 16px;
+        }
+
+        #app-frame {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border: none;
+            background: #ffffff;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Step 1: Choose Icon -->
+    <div class="card">
+        <div class="step active" id="step-1">
+            <div class="icon" id="icon-preview">📱</div>
+            <h1>App Launcher</h1>
+            <p>Choose an icon then upload your HTML file to launch it.</p>
+
+            <button class="btn btn-primary" onclick="document.getElementById('icon-input').click()">Choose Icon</button>
+            <input type="file" id="icon-input" accept="image/*" onchange="handleIcon(event)">
+            <button class="btn btn-secondary" id="skip-icon-btn" onclick="showStep(2)">Skip</button>
+        </div>
+
+        <!-- Step 2: Add to Home Screen -->
+        <div class="step" id="step-2">
+            <div class="icon" id="icon-preview-2">📱</div>
+            <h1>Add to Home Screen</h1>
+            <p>Add this page to your Home Screen first, then come back to upload your file.</p>
+            <div class="instructions">
+                <ul>
+                    <li><span class="num">1.</span> Tap the Share button in Safari</li>
+                    <li><span class="num">2.</span> Tap "Add to Home Screen"</li>
+                    <li><span class="num">3.</span> Tap "Add"</li>
+                    <li><span class="num">4.</span> Open the app from your Home Screen</li>
+                </ul>
+            </div>
+            <button class="btn btn-primary" onclick="showStep(3)">I've Added It</button>
+        </div>
+
+        <!-- Step 3: Upload HTML -->
+        <div class="step" id="step-3">
+            <div class="icon">📄</div>
+            <h1>Upload HTML File</h1>
+            <p>Choose the HTML file you want to run as your app.</p>
+            <button class="btn btn-primary" onclick="document.getElementById('html-input').click()">Choose HTML File</button>
+            <input type="file" id="html-input" accept=".html,.htm" onchange="handleHTML(event)">
+        </div>
+    </div>
+
+    <iframe id="app-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
+
+    <script>
+        function showStep(n) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step-' + n).classList.add('active');
+        }
+
+        function handleIcon(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const src = ev.target.result;
+                // Set icon previews
+                ['icon-preview', 'icon-preview-2'].forEach(id => {
+                    const el = document.getElementById(id);
+                    el.innerHTML = `<img src="${src}">`;
+                });
+                // Save as apple touch icon dynamically
+                let link = document.querySelector("link[rel='apple-touch-icon']");
+                if (!link) {
+                    link = document.createElement('link');
+                    link.rel = 'apple-touch-icon';
+                    document.head.appendChild(link);
+                }
+                link.href = src;
+                localStorage.setItem('launcher_icon', src);
+                showStep(2);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleHTML(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const html = ev.target.result;
+                const frame = document.getElementById('app-frame');
+                frame.style.display = 'block';
+                document.querySelector('.card').style.display = 'none';
+                const blob = new Blob([html], { type: 'text/html' });
+                frame.src = URL.createObjectURL(blob);
+            };
+            reader.readAsText(file);
+        }
+
+        // Restore icon if previously set
+        const savedIcon = localStorage.getItem('launcher_icon');
+        if (savedIcon) {
+            ['icon-preview', 'icon-preview-2'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = `<img src="${savedIcon}">`;
+            });
+            let link = document.querySelector("link[rel='apple-touch-icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'apple-touch-icon';
+                document.head.appendChild(link);
+            }
+            link.href = savedIcon;
+        }
+    </script>
+</body>
+</html>
